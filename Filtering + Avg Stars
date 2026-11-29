@@ -1,0 +1,140 @@
+#dataframe stuff 
+```{r}
+map_df <- data.frame(
+  x_coord = numeric(),
+  y_coord = numeric(),
+  loc_name = character(),
+  avg_ratings = I(list()), #list
+  numof_reviews = numeric(),
+  all_reviews = I(list()) #data frame: reviews
+)
+
+reviews <- data.frame(
+  reviewer_name = character(),
+  date_stamp = as.Date(character()), # changed to make it in date format
+  stars_wifi = numeric(),
+  stars_outlet = numeric(), # added other categories
+  stars_busy = numeric(),
+  stars_noise = numeric(),
+  stars_seating = numeric(),
+  stars_overall = numeric(),
+  write_up = character(),
+  pictures = I(list())
+)
+```
+
+#Adding New Location:
+```{r}
+test_loc <- data.frame(
+  x_coord = 1.23,
+  y_coord = 2.34,
+  floor_lvl = 1,
+  loc_name = "test",
+  avg_ratings = I(list(c(4.1,4.2,4.3))), #list
+  numof_reviews = 0,
+  all_reviews = I(list(0)) #data frame: reviews
+)
+
+map_df <- rbind(map_df, test_loc)
+```
+
+#Adding Review to New Location:
+```{r}
+test_review <- data.frame(
+  reviewer_name = "Sophia",
+  date_stamp = as.Date("10/9/26", format = "%m/%d/%y"), # date format again because needed for filtering later
+  stars_wifi = 3,
+  stars_outlet = 5,
+  stars_busy = 4,
+  stars_noise = 3,
+  stars_seating = 2,
+  write_up = "it was good",
+  pictures = I(list(0))
+)
+
+star_cols <- c("stars_wifi", "stars_outlet", "stars_busy", "stars_noise", "stars_seating")
+test_review$stars_overall <- rowMeans(test_review[star_cols])
+
+reviews <- rbind(reviews, test_review)
+map_df$all_reviews[1] <- I(list(reviews)) #repeat twice to see effects
+```
+
+#Calculate Average Stars
+```{r}
+# each column is one of the star ratings 
+rating_columns <- c(overall = "stars_overall", wifi = "stars_wifi", outlet = "stars_outlet", busy = "stars_busy", noise = "stars_noise", seating = "stars_seating" )
+
+# calculate the average rating for each
+avg_rating <- function(reviews) {
+  vapply(rating_columns, function(col) round(mean(reviews[[col]]), digits = 1), numeric(1)) 
+  }
+
+# test
+# print(avg_rating(reviews))
+```
+
+#Tie each avg to a location
+```{r}
+avg_for_location <- function(map_df, name) {
+  reviews <- map_df$all_reviews[[which(map_df$loc_name == name)]]
+  avg_rating(reviews)
+}
+
+avg_for_location(map_df, "test")
+```
+
+#filtering WITHIN EACH LOCATION
+```{r}
+library(dplyr)
+
+# pull loc-specific reviews from map
+get_loc_reviews <- function(map_df, name) {
+  map_df$all_reviews[[which(map_df$loc_name == name)]]
+}
+
+# filter by stars
+reviews_equal <- function(reviews, category, stars) {
+  col <- rating_columns[[category]]         
+  reviews |> filter(round(.data[[col]]) == stars)
+}
+
+reviews_below <- function(reviews, category, stars) {
+  col <- rating_columns[[category]]
+  reviews |> filter(.data[[col]] <= stars)
+}
+
+reviews_above <- function(reviews, category, stars) {
+  col <- rating_columns[[category]]
+  reviews |> filter(.data[[col]] >= stars)
+}
+
+# sort by reviews
+sort_by_stars <- function(reviews, category) {
+  col <- rating_columns[[category]]
+  reviews |> arrange(desc(.data[[col]]))     # highest first
+}
+
+# sort by date
+sort_by_date <- function(reviews) {
+  reviews |> arrange(desc(date_stamp))       # newest first
+}
+
+# TEST
+# powell <- get_loc_reviews(map_df, "test")    # use whatever loc_name exists
+# powell
+# sort_by_stars(powell, "wifi")                 # best wifi first
+# sort_by_date(powell)
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
