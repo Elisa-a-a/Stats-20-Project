@@ -7,7 +7,7 @@
 #    https://shiny.posit.co/
 #
 #---------------------------------------------------------------------------
-#1.Load needed Packages and needed image
+#1.LOAD PACKAGES AND IMAGES
 #---------------------------------------------------------------------------
 library(shiny)
 library(png)
@@ -18,7 +18,7 @@ image_width <- dim(map_image)[2]  #setting map width
 
 
 #---------------------------------------------------------------------------
-#2.Creating Dataframes
+#2.CREATING DATAFRAMES
 #---------------------------------------------------------------------------if (file.exists("map_data.rds")) {
 #Creating Map Dataframe  
 if (file.exists("map_data.rds")) {
@@ -111,7 +111,7 @@ star_text <- function(n) {
   paste0(strrep("\u2605", n), strrep("\u2606", 5 - n))
 }
 
-# ---- Send the full review (with category ratings) somewhere else ----
+# Send the full review (with category ratings) somewhere else
 send_review_elsewhere <- function(review) {
   # Example: my_reviews <<- rbind(my_reviews, review)
   message("Detailed review submitted by: ", review$reviewer_name)  # placeholder
@@ -137,6 +137,8 @@ star_ids <- c("star_wifi", "star_outlet", "star_traffic", "star_noise", "star_se
 # -----------------------------------------------------------------------------
 # 4. STYLING
 # -----------------------------------------------------------------------------
+# AI assistance: [AI-4] Connecting the slider to map zoom.
+
 app_css <- "
   body { background: #F4F2ED; color: #222; font-family: Helvetica, Arial, sans-serif; }
   .side { width: 400px; max-width: 100%; height: 100vh; padding: 20px; overflow-y: auto; }
@@ -175,6 +177,7 @@ app_css <- "
   @media (max-width: 600px) { .review-fullscreen { padding: 16px; } }
 "
 
+# AI assistance: [AI-5], AI Assistance Citation Page.
 star_js <- "
   // Clicking a star lights up all stars up to it and sends the value to Shiny
   $(document).on('click', '.star-btn', function() {
@@ -235,7 +238,6 @@ ui <- fluidPage(
   )
 )
 
-
 # -----------------------------------------------------------------------------
 # 6. SERVER
 # -----------------------------------------------------------------------------
@@ -254,7 +256,7 @@ server <- function(input, output, session) {
     rating_spot(spot_id)
   }
   
-  # ---- Button clicks ----
+  # Button clicks
   observeEvent(input$open_spot, { selected_spot(input$open_spot) })
   observeEvent(input$back,      { selected_spot(0) })
   
@@ -315,7 +317,7 @@ server <- function(input, output, session) {
     
   })
   
-  #---- Map Click----#
+  # Map Click
   # AI assistance: [AI-2], AI Assistance Citation Page.
   observeEvent(input$map_click, {
     x <- input$map_click$x
@@ -335,7 +337,7 @@ server <- function(input, output, session) {
     }
   })
   
-  # ---- Save new location ----
+  # Save new location
   observeEvent(input$save_new_location, {
     req(new_loc_coords())
     
@@ -377,7 +379,7 @@ server <- function(input, output, session) {
     new_loc_coords(NULL)
   })
   
-  # ---- The sidebar: rating form OR reviews OR list ----
+  # The sidebar: rating form OR reviews OR list
   output$sidebar <- renderUI({
     if (creating_loc()) {
       #new location form
@@ -411,7 +413,7 @@ server <- function(input, output, session) {
       
     } else if (rating_spot() != 0) {
       
-      # ===== FULL-SCREEN RATING FORM =====
+# FULL-SCREEN RATING FORM
       data <- map_data()
       spot <- data[data$loc_id == rating_spot(), ]
       
@@ -430,7 +432,7 @@ server <- function(input, output, session) {
       
     } else if (selected_spot() == 0) {
       
-      # ===== LANDING PAGE: list of study spots =====
+# LANDING PAGE: list of study spots 
       tagList(
         h5("Search UCLA study spots"),
         textInput("search", label = NULL, placeholder = "Search by name or area of campus"),
@@ -439,7 +441,7 @@ server <- function(input, output, session) {
       
     } else {
       
-      # ===== REVIEWS VIEW =====
+# REVIEWS VIEW
       req(selected_spot() > 0)
       data <- map_data()
       idx <- which(data$loc_id == selected_spot())
@@ -494,7 +496,9 @@ server <- function(input, output, session) {
   })
   
   
-  # ---- The list of spot cards ----
+  # The list of spot cards
+  # AI assistance: [AI-6], AI Assistance Citation Page.
+  
   output$spot_list <- renderUI({
     
     data <- map_data()
@@ -530,7 +534,7 @@ server <- function(input, output, session) {
           ))
     })
   })
-  # ---- Map zoom feature ----
+  # Map zoom feature
   # AI assistance: [AI-1] Connecting the slider to map zoom.
   output$map_container <- renderUI({
     zoom <- input$map_zoom / 100
