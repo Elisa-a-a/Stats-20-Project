@@ -11,8 +11,7 @@
 #---------------------------------------------------------------------------
 library(shiny)
 library(png)
-#Loading in map image (MUST DOWNLOAD MAP FOR THE APP TO WORK)
-map_image <- readPNG("www/UCLA_Campus_Map.png.png") #**load in map image
+map_image <- readPNG("www/UCLA_Campus_Map.png.png") #load in map image
 image_height <- dim(map_image)[1] #setting map image height
 image_width <- dim(map_image)[2]  #setting map width
 
@@ -53,7 +52,7 @@ empty_reviews_df <- data.frame(
 # 3. FUNCTIONS
 # -----------------------------------------------------------------------------
 #function to create a new location entry
-add_location <- function (map_df, id, x, y, name, area, type) {
+add_location <- function (map_df, id, x, y, name, area, type, reviews=empty_reviews_df) {
   new_location <- data.frame(
     #same variables as map_df
     loc_id = id,
@@ -72,15 +71,37 @@ add_location <- function (map_df, id, x, y, name, area, type) {
       noise = NA,
       seating = NA
     ))), 
-    all_reviews = I(list(empty_reviews_df))#parameterizing dataframe as empty for now
+    all_reviews = I(list(reviews))#parameterizing dataframe as empty for default
   )
   map_df <- rbind(map_df, new_location) #adds the new location as a row in map_df
   map_df
 }
 
+#sample reviews
+sample_reviews_df <- data.frame(
+  reviewer_name = c("Emily", "Daniel", "Sophia", "Michael", "Olivia",
+                    "James", "Isabella", "Ethan", "Ava", "Noah"),
+  stars_wifi    = c(5, 4, 4, 4, 4, 5, 4, 4, 3, 4),
+  stars_outlet  = c(4, 3, 2, 3, 4, 4, 3, 3, 3, 4),
+  stars_traffic = c(4, 2, 3, 4, 4, 3, 3, 2, 1, 4),
+  stars_noise   = c(5, 4, 5, 4, 5, 4, 4, 2, 3, 3),
+  stars_seating = c(4, 4, 5, 5, 4, 5, 4, 4, 2, 4),
+  stars_overall = c(4, 3, 4, 4, 4, 4, 4, 3, 2, 4),
+  write_up      = c("Beautiful building and a quiet atmosphere. Great for midterms.",
+                    "Easy to focus here, but it gets crowded at night.",
+                    "Love the reading rooms. Outlets are limited so come early.",
+                    "Historic and inspiring. The study areas are comfortable.",
+                    "Lots of floors so you can always find a quiet corner.",
+                    "Great for long study sessions and the wifi is solid.",
+                    "My go-to spot for finals. Bring a sweater!",
+                    "Good for group work and coffee, but loud at lunch.",
+                    "Okay for a quick session but hard to find seats at noon.",
+                    "Cozy and central. Nice background energy.")
+)
+
 #SAMPLE MAP that includes example locations
 if (nrow(map_df) == 0) {
-  map_df <- add_location(map_df, 1, 1760, 1190, "Powell Library", "Central Campus", "Library")
+  map_df <- add_location(map_df, 1, 1760, 1190, "Powell Library", "Central Campus", "Library", reviews=sample_reviews_df)
   map_df <- add_location(map_df, 2, 1860, 1685, "Young Research Library", "North Campus", "Library")
   map_df <- add_location(map_df, 3, 1580, 1020, "Kerckhoff Hall", "Central Campus", "Student Union")
   map_df <- add_location(map_df, 4, 1750, 680, "Court of Sciences Student Center", "South Campus", "Student Center")
@@ -152,7 +173,7 @@ app_css <- paste(
        font_family = "Helvetica, Arial, sans-serif"),
   rule(".side", width = "400px", max_width = "100%", height = "100vh",
        padding = "20px", overflow_y = "auto"),
-
+  
   rule(".spot-card", display = "flex", gap = "16px", background = "white",
        border = "1px solid #E6E3DA", border_radius = "18px", padding = "14px",
        margin_bottom = "12px"),
@@ -170,7 +191,7 @@ app_css <- paste(
        padding = "8px 14px", font_weight = "bold"),
   rule(".solid-btn", background = "#2F6B57", color = "white", border = "none",
        border_radius = "12px", padding = "10px 18px", font_weight = "bold"),
-
+  
   rule(".bar-row", display = "flex", align_items = "center", gap = "8px",
        margin = "4px 0"),
   rule(".bar-track", flex = "1", height = "10px", background = "#E6E3DA",
@@ -180,7 +201,7 @@ app_css <- paste(
   rule(".big-number", font_size = "48px", text_align = "center"),
   rule(".stars", color = "#F4C242"),
   rule(".review", padding = "12px 0", border_bottom = "1px solid #E6E3DA"),
-
+  
   # Full-screen review page: covers the whole viewport on any device
   rule(".review-fullscreen", position = "fixed", top = "0", left = "0",
        right = "0", bottom = "0", z_index = "1000", background = "#F4F2ED",
@@ -188,7 +209,7 @@ app_css <- paste(
        box_sizing = "border-box"),
   rule(".review-fullscreen .form-group", max_width = "700px"),
   rule(".review-fullscreen textarea", min_height = "150px"),
-
+  
   # Star rating: hide the radio circles, show each choice as a star.
   # A star turns gold if it is checked, hovered, or comes before a checked/hovered star.
   rule(".star-group", margin_bottom = "12px"),
@@ -225,7 +246,7 @@ ui <- fluidPage(
       #load in colors, spacing, fonts, layout, and the star-rating buttons to respond to clicks
       tags$head(tags$style(HTML(app_css))),
       #tells shiny to treat these strings as outputs, not strings
-       div(class = "side", uiOutput("sidebar")),
+      div(class = "side", uiOutput("sidebar")),
       
       #outputs the x and y coordinates of where on the map the cursor clicks
       textOutput("x"),
@@ -261,7 +282,7 @@ server <- function(input, output, session) {
   open_form <- function(spot_id) {
     rating_spot(spot_id)
   }  
-
+  
   # Button clicks
   observeEvent(input$back,      { selected_spot(0) })
   
@@ -303,10 +324,10 @@ server <- function(input, output, session) {
       
     } else {
       who <- if (trimws(input$review_name) == "") "Anonymous Bruin" else input$review_name
-
+      
       # radio buttons return text, so turn the ratings into numbers
       ratings <- as.numeric(ratings)
-
+      
       # Overall stars = average of the 5 categories, rounded to a whole star
       overall <- round(mean(as.numeric(ratings)))
       
@@ -345,13 +366,13 @@ server <- function(input, output, session) {
     data <- map_data()
     distances <- sqrt((data$x_coord - x)^2 + (data$y_coord - y)^2)
     closest <- which.min(distances)
-  #creating pixel radius of each location  
+    #creating pixel radius of each location  
     #if old location-> does not create a new location
     if(distances[closest] <= 100) {
       selected_spot(data$loc_id[closest])
       creating_loc(F)
     } else {
-    #if new location-> creates a new location
+      #if new location-> creates a new location
       new_loc_coords(list(x=x, y=y))
       creating_loc(T)
     }
@@ -433,7 +454,7 @@ server <- function(input, output, session) {
       
     } else if (rating_spot() != 0) {
       
-# FULL-SCREEN RATING FORM
+      # FULL-SCREEN RATING FORM
       data <- map_data()
       spot <- data[data$loc_id == rating_spot(), ]
       
@@ -452,7 +473,7 @@ server <- function(input, output, session) {
       
     } else if (selected_spot() == 0) {
       
-# LANDING PAGE: list of study spots 
+      # LANDING PAGE: list of study spots 
       tagList(
         h5("Search UCLA study spots"),
         textInput("search", label = NULL, placeholder = "Search by name or area of campus"),
@@ -461,7 +482,7 @@ server <- function(input, output, session) {
       
     } else {
       
-# REVIEWS VIEW
+      # REVIEWS VIEW
       req(selected_spot() > 0)
       data <- map_data()
       idx <- which(data$loc_id == selected_spot())
@@ -554,9 +575,9 @@ server <- function(input, output, session) {
                   strong(paste("\u2605", format(calc_avg_ratings(s$all_reviews[[1]])["overall"], nsmall = 1))),
                   actionButton(paste0("rate_", s$loc_id), "Rate this spot", class = "green-btn"))
           ))      
-     })
+    })
   })
-
+  
   # Map zoom feature
   # AI assistance: [AI-1] Connecting the slider to map zoom.
   output$map_container <- renderUI({
