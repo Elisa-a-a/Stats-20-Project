@@ -154,7 +154,7 @@ star_input <- function(id, label) {
 #Titles Star IDs
 star_ids <- c("star_wifi", "star_outlet", "star_traffic", "star_noise", "star_seating")
 
-# Note AI Assistance
+#[AI-6] Making the review form a pop-up window
 # The pop-up window (modal) for writing a review of one spot
 rating_modal <- function(spot_name) {
   modalDialog(
@@ -191,7 +191,6 @@ app_theme <- bs_theme(
 # -----------------------------------------------------------------------------
 # 5. UI
 # -----------------------------------------------------------------------------
-# Note AI Assistance
 #creates UI variable for the final app output
 ui <- fluidPage(
   #applies the colors and font from section 4
@@ -396,7 +395,6 @@ server <- function(input, output, session) {
     new_loc_coords(NULL)
   })
   
-  #Note AI Assistance
   # The sidebar: reviews OR list
   output$sidebar <- renderUI({
     if (creating_loc()) {
@@ -497,7 +495,7 @@ server <- function(input, output, session) {
   })
   
   # The list of spot cards
-  # AI assistance: [AI-6], Making cards and buttons clickable on Landing Page
+  # AI assistance: [AI-5], Making cards and buttons clickable on Landing Page
   output$spot_list <- renderUI({
     
     data <- map_data()
