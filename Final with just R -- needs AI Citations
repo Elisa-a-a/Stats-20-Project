@@ -11,7 +11,7 @@
 #---------------------------------------------------------------------------
 library(shiny)
 library(png)
-library(bslib) #sets the app's colors, fonts, and cards from R
+library(bslib) #package to set the app's colors, fonts, and cards from R
 
 map_image <- readPNG("www/UCLA_Campus_Map.png.png") #load in map image
 image_height <- dim(map_image)[1] #setting map image height
@@ -20,7 +20,7 @@ image_width <- dim(map_image)[2]  #setting map width
 
 #---------------------------------------------------------------------------
 #2.CREATING DATAFRAMES
-#---------------------------------------------------------------------------if (file.exists("map_data.rds")) {
+#---------------------------------------------------------------------------
 #Creating Map Dataframe  
 if (file.exists("map_data.rds")) {
   map_df <- readRDS("map_data.rds")
@@ -30,8 +30,8 @@ if (file.exists("map_data.rds")) {
     x_coord = numeric(), #location's x-coordinate on map
     y_coord = numeric(), #location's y-coordinate on map
     loc_name = character(), #location's name
-    loc_area = character(), #located in Hill/Central/North/South Campus
-    loc_type = character(), #Library/Cafe/etc.
+    loc_area = character(), #located in Hill, Central, North,South Campus, etc
+    loc_type = character(), #Library, Cafe, etc.
     numof_reviews = integer(), #total number of reviews for each location
     avg_ratings = I(list()), #list of average ratings of categories
     all_reviews = I(list()) #list of all the reviews (just the reviews_df)
@@ -299,7 +299,7 @@ server <- function(input, output, session) {
     } else {
       who <- if (trimws(input$review_name) == "") "Anonymous Bruin" else input$review_name
       
-      # radio buttons return text, so turn the ratings into numbers
+      # radio buttons return text, so it turns the ratings into numbers
       ratings <- as.numeric(ratings)
       
       # Overall stars = average of the 5 categories, rounded to a whole star
@@ -429,7 +429,7 @@ server <- function(input, output, session) {
       
     } else if (selected_spot() == 0) {
       
-      # LANDING PAGE: list of study spots 
+      # Landing page: list of study spots 
       tagList(
         h5("Search UCLA study spots"),
         textInput("search", label = NULL, placeholder = "Search by name or area of campus"),
@@ -438,7 +438,7 @@ server <- function(input, output, session) {
       
     } else {
       
-      # REVIEWS VIEW
+      # reviews view
       req(selected_spot() > 0)
       data <- map_data()
       idx <- which(data$loc_id == selected_spot())
